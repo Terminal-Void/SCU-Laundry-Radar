@@ -1,0 +1,233 @@
+id: scu
+name: 四川大学
+campuses:
+  - id: jiangan
+    name: 江安校区
+    buildings:
+      - id: ja-xiyuan-1
+        name: 西园 1 舍
+        rooms:
+          - id: ja-xiyuan-1-f1
+            name: 一楼洗衣房
+            sources: [{provider: haile, point: "20585", group: "1"}]
+      - id: ja-xiyuan-2
+        name: 西园 2 舍
+        rooms: [{id: ja-xiyuan-2-main, name: 洗衣房, sources: [{provider: haile, point: "20584"}]}]
+      - id: ja-xiyuan-3
+        name: 西园 3 舍
+        rooms: [{id: ja-xiyuan-3-main, name: 洗衣房, sources: [{provider: haile, point: "20583"}]}]
+      - id: ja-xiyuan-4
+        name: 西园 4 舍
+        rooms: [{id: ja-xiyuan-4-main, name: 洗衣房, sources: [{provider: haile, point: "20582"}]}]
+      - id: ja-xiyuan-5
+        name: 西园 5 舍
+        rooms: [{id: ja-xiyuan-5-main, name: 洗衣房, sources: [{provider: haile, point: "20581"}]}]
+      - id: ja-xiyuan-6
+        name: 西园 6 舍
+        rooms: [{id: ja-xiyuan-6-main, name: 洗衣房, sources: [{provider: haile, point: "20580"}]}]
+      - id: ja-xiyuan-7
+        name: 西园 7 舍
+        rooms: [{id: ja-xiyuan-7-main, name: 洗衣房, sources: [{provider: haile, point: "20579"}]}]
+      - id: ja-xiyuan-8
+        name: 西园 8 舍
+        rooms: [{id: ja-xiyuan-8-main, name: 洗衣房, sources: [{provider: haile, point: "20578"}]}]
+      - id: ja-xiyuan-9
+        name: 西园 9 舍
+        rooms: [{id: ja-xiyuan-9-main, name: 洗衣房, sources: [{provider: haile, point: "20577"}]}]
+      - id: ja-xiyuan-10
+        name: 西园 10 舍
+        rooms: [{id: ja-xiyuan-10-main, name: 洗衣房, sources: [{provider: haile, point: "20576"}]}]
+      - id: ja-xiyuan-11
+        name: 西园 11 舍
+        rooms: [{id: ja-xiyuan-11-main, name: 洗衣房, sources: [{provider: haile, point: "20575"}]}]
+      - id: ja-xiyuan-12
+        name: 西园 12 舍
+        rooms: [{id: ja-xiyuan-12-main, name: 洗衣房, sources: [{provider: haile, point: "20574"}]}]
+      - id: ja-xiyuan-13
+        name: 西园 13 舍
+        rooms: [{id: ja-xiyuan-13-main, name: 洗衣房, sources: [{provider: haile, point: "20573"}]}]
+      - id: ja-xiyuan-14
+        name: 西园 14 舍
+        rooms: [{id: ja-xiyuan-14-main, name: 洗衣房, sources: [{provider: haile, point: "20572"}]}]
+      - id: ja-xiyuan-15
+        name: 西园 15 舍
+        rooms: [{id: ja-xiyuan-15-main, name: 洗衣房, sources: [{provider: haile, point: "20571"}]}]
+      - id: ja-xiyuan-16
+        name: 西园 16 舍
+        rooms: [{id: ja-xiyuan-16-main, name: 洗衣房, sources: [{provider: haile, point: "20570"}]}]
+      - id: ja-xiyuan-17
+        name: 西园 17 舍
+        rooms: [{id: ja-xiyuan-17-main, name: 洗衣房, sources: [{provider: haile, point: "20569"}]}]
+      - id: ja-xiyuan-18
+        name: 西园 18 舍
+        rooms: [{id: ja-xiyuan-18-main, name: 洗衣房, sources: [{provider: haile, point: "49610"}]}]
+      - id: ja-xiyuan-19
+        name: 西园 19 舍
+        rooms: [{id: ja-xiyuan-19-main, name: 洗衣房, sources: [{provider: haile, point: "49611"}]}]
+      - id: ja-xiyuan-20
+        name: 西园 20 舍
+        rooms: [{id: ja-xiyuan-20-main, name: 洗衣房, sources: [{provider: haile, point: "49612"}]}]
+      - id: ja-xiyuan-21
+        name: 西园 21 舍
+        rooms: [{id: ja-xiyuan-21-main, name: 洗衣房, sources: [{provider: haile, point: "49613"}]}]
+      - id: ja-xiyuan-22
+        name: 西园 22 舍
+        rooms: [{id: ja-xiyuan-22-main, name: 洗衣房, sources: [{provider: haile, point: "49614"}]}]
+      - id: ja-dongyuan-1
+        name: 东园 1 舍
+        rooms: [{id: ja-dongyuan-1-main, name: 洗衣房, sources: [{provider: haile, point: "49475"}]}]
+      - id: ja-dongyuan-2
+        name: 东园 2 舍
+        rooms: [{id: ja-dongyuan-2-main, name: 洗衣房, sources: [{provider: haile, point: "49474"}]}]
+      - id: ja-dongyuan-3
+        name: 东园 3 舍
+        rooms: [{id: ja-dongyuan-3-main, name: 洗衣房, sources: [{provider: haile, point: "49476"}]}]
+      - id: ja-dongyuan-6
+        name: 东园 6 舍
+        rooms: [{id: ja-dongyuan-6-main, name: 洗衣房, sources: [{provider: haile, point: "49477"}]}]
+      - id: ja-dongyuan-7
+        name: 东园 7 舍
+        rooms: [{id: ja-dongyuan-7-main, name: 洗衣房, sources: [{provider: haile, point: "49478"}]}]
+  - id: wangjiang
+    name: 望江校区
+    buildings:
+      - id: wj-beiyuan-3
+        name: 北园 3 舍
+        rooms:
+          - {id: wj-beiyuan-3-f2, name: 2 楼, sources: [{provider: haile, point: "20487", group: "2"}]}
+          - {id: wj-beiyuan-3-f3, name: 3 楼, sources: [{provider: haile, point: "20487", group: "3"}]}
+          - {id: wj-beiyuan-3-f4, name: 4 楼, sources: [{provider: haile, point: "20487", group: "4"}]}
+          - {id: wj-beiyuan-3-f5, name: 5 楼, sources: [{provider: haile, point: "20487", group: "5"}]}
+          - {id: wj-beiyuan-3-f6, name: 6 楼, sources: [{provider: haile, point: "20487", group: "6"}]}
+      - id: wj-beiyuan-8
+        name: 北园 8 舍
+        rooms: [{id: wj-beiyuan-8-u1, name: 1 单元洗衣房, sources: [{provider: haile, point: "49003"}]}]
+      - id: wj-dongyuan-2
+        name: 东园 2 舍
+        rooms: [{id: wj-dongyuan-2-main, name: 洗衣房, sources: [{provider: haile, point: "49437"}]}]
+      - id: wj-dongyuan-6
+        name: 东园 6 舍
+        rooms: [{id: wj-dongyuan-6-main, name: 洗衣房, sources: [{provider: haile, point: "49438"}]}]
+      - id: wj-dongyuan-9
+        name: 东园 9 舍
+        rooms: [{id: wj-dongyuan-9-main, name: 洗衣房, sources: [{provider: haile, point: "49439"}]}]
+      - id: wj-zhulin
+        name: 竹林公寓
+        rooms: [{id: wj-zhulin-main, name: 洗衣房, sources: [{provider: haile, point: "20481"}]}]
+      - id: wj-intl-west
+        name: 西区留学生公寓
+        rooms: [{id: wj-intl-west-main, name: 洗衣房, sources: [{provider: haile, point: "30354"}]}]
+      - id: wj-intl-east
+        name: 东区留学生公寓
+        rooms: [{id: wj-intl-east-main, name: 洗衣房, sources: [{provider: haile, point: "30355"}]}]
+  - id: huaxi
+    name: 华西校区
+    buildings:
+      - id: hx-dongyuan-1
+        name: 东园 1 舍
+        rooms:
+          - {id: hx-dongyuan-1-f1, name: 1 楼, sources: [{provider: haile, point: "20473", group: "1"}]}
+          - {id: hx-dongyuan-1-f2, name: 2 楼, sources: [{provider: haile, point: "20473", group: "2"}]}
+          - {id: hx-dongyuan-1-f3, name: 3 楼, sources: [{provider: haile, point: "20473", group: "3"}]}
+          - {id: hx-dongyuan-1-f4, name: 4 楼, sources: [{provider: haile, point: "20473", group: "4"}]}
+          - {id: hx-dongyuan-1-f5, name: 5 楼, sources: [{provider: haile, point: "20473", group: "5"}]}
+          - {id: hx-dongyuan-1-f6, name: 6 楼, sources: [{provider: haile, point: "20473", group: "6"}]}
+      - id: hx-dongyuan-2
+        name: 东园 2 舍
+        rooms:
+          - {id: hx-dongyuan-2-u1, name: 1 单元, sources: [{provider: haile, point: "20472", group: "u1:f1"}]}
+          - {id: hx-dongyuan-2-u2, name: 2 单元, sources: [{provider: haile, point: "20472", group: "u2:f1"}]}
+          - {id: hx-dongyuan-2-u3, name: 3 单元, sources: [{provider: haile, point: "20472", group: "u3:f1"}]}
+          - {id: hx-dongyuan-2-u4, name: 4 单元, sources: [{provider: haile, point: "20472", group: "u4:f1"}]}
+      - id: hx-dongyuan-3
+        name: 东园 3 舍
+        rooms: [{id: hx-dongyuan-3-main, name: 洗衣房, sources: [{provider: haile, point: "20471"}]}]
+      - id: hx-dongyuan-4
+        name: 东园 4 舍
+        rooms: [{id: hx-dongyuan-4-main, name: 洗衣房, sources: [{provider: haile, point: "20470"}]}]
+      - id: hx-dongyuan-5
+        name: 东园 5 舍
+        rooms:
+          - {id: hx-dongyuan-5-f3, name: 3 楼, sources: [{provider: haile, point: "39505", group: "3"}]}
+          - {id: hx-dongyuan-5-f4, name: 4 楼, sources: [{provider: haile, point: "39505", group: "4"}]}
+          - {id: hx-dongyuan-5-f5, name: 5 楼, sources: [{provider: haile, point: "39505", group: "5"}]}
+          - {id: hx-dongyuan-5-f6, name: 6 楼, sources: [{provider: haile, point: "39505", group: "6"}]}
+          - {id: hx-dongyuan-5-f7, name: 7 楼, sources: [{provider: haile, point: "39505", group: "7"}]}
+          - {id: hx-dongyuan-5-f8, name: 8 楼, sources: [{provider: haile, point: "39505", group: "8"}]}
+          - {id: hx-dongyuan-5-f9, name: 9 楼, sources: [{provider: haile, point: "39505", group: "9"}]}
+          - {id: hx-dongyuan-5-f10, name: 10 楼, sources: [{provider: haile, point: "39505", group: "10"}]}
+          - {id: hx-dongyuan-5-f11, name: 11 楼, sources: [{provider: haile, point: "39505", group: "11"}]}
+          - {id: hx-dongyuan-5-f12, name: 12 楼, sources: [{provider: haile, point: "39505", group: "12"}]}
+          - {id: hx-dongyuan-5-f13, name: 13 楼, sources: [{provider: haile, point: "39505", group: "13"}]}
+          - {id: hx-dongyuan-5-f14, name: 14 楼, sources: [{provider: haile, point: "39505", group: "14"}]}
+          - {id: hx-dongyuan-5-f15, name: 15 楼, sources: [{provider: haile, point: "39505", group: "15"}]}
+          - {id: hx-dongyuan-5-f16, name: 16 楼, sources: [{provider: haile, point: "39505", group: "16"}]}
+          - {id: hx-dongyuan-5-f17, name: 17 楼, sources: [{provider: haile, point: "39505", group: "17"}]}
+          - {id: hx-dongyuan-5-f18, name: 18 楼, sources: [{provider: haile, point: "39505", group: "18"}]}
+          - {id: hx-dongyuan-5-f19, name: 19 楼, sources: [{provider: haile, point: "39505", group: "19"}]}
+          - {id: hx-dongyuan-5-f20, name: 20 楼, sources: [{provider: haile, point: "39505", group: "20"}]}
+          - {id: hx-dongyuan-5-f21, name: 21 楼, sources: [{provider: haile, point: "39505", group: "21"}]}
+          - {id: hx-dongyuan-5-f22, name: 22 楼, sources: [{provider: haile, point: "39505", group: "22"}]}
+          - {id: hx-dongyuan-5-f23, name: 23 楼, sources: [{provider: haile, point: "39505", group: "23"}]}
+          - {id: hx-dongyuan-5-f24, name: 24 楼, sources: [{provider: haile, point: "39505", group: "24"}]}
+          - {id: hx-dongyuan-5-f25, name: 25 楼, sources: [{provider: haile, point: "39505", group: "25"}]}
+          - {id: hx-dongyuan-5-f26, name: 26 楼, sources: [{provider: haile, point: "39505", group: "26"}]}
+      - id: hx-dongyuan-6
+        name: 东园 6 舍
+        rooms:
+          - {id: hx-dongyuan-6-main, name: 洗衣房, sources: [{provider: haile, point: "20469"}]}
+          - {id: hx-dongyuan-6-water, name: 开水间, sources: [{provider: haile, point: "47877"}]}
+      - id: hx-dongyuan-7
+        name: 东园 7 舍
+        rooms:
+          - {id: hx-dongyuan-7-f2, name: 2 楼, sources: [{provider: haile, point: "20468", group: "2"}]}
+          - {id: hx-dongyuan-7-f3, name: 3 楼, sources: [{provider: haile, point: "20468", group: "3"}]}
+          - {id: hx-dongyuan-7-f4, name: 4 楼, sources: [{provider: haile, point: "20468", group: "4"}]}
+      - id: hx-dongyuan-8
+        name: 东园 8 舍
+        rooms:
+          - {id: hx-dongyuan-8-f1, name: 1 楼, sources: [{provider: haile, point: "20479", group: "1"}]}
+          - {id: hx-dongyuan-8-f3, name: 3 楼, sources: [{provider: haile, point: "20479", group: "3"}]}
+          - {id: hx-dongyuan-8-f4, name: 4 楼, sources: [{provider: haile, point: "20479", group: "4"}]}
+          - {id: hx-dongyuan-8-f5, name: 5 楼, sources: [{provider: haile, point: "20479", group: "5"}]}
+          - {id: hx-dongyuan-8-f6, name: 6 楼, sources: [{provider: haile, point: "20479", group: "6"}]}
+          - {id: hx-dongyuan-8-unknown, name: 位置待确认, sources: [{provider: haile, point: "20479", group: "unconfirmed"}]}
+      - id: hx-dongyuan-9
+        name: 东园 9 舍
+        rooms:
+          - {id: hx-dongyuan-9-f1, name: 一楼洗衣房, sources: [{provider: haile, point: "20478"}]}
+          - {id: hx-dongyuan-9-f2, name: 二楼洗衣房, sources: [{provider: haile, point: "30350"}]}
+          - {id: hx-dongyuan-9-f3, name: 三楼洗衣房, sources: [{provider: haile, point: "30351"}]}
+          - {id: hx-dongyuan-9-f4, name: 四楼洗衣房, sources: [{provider: haile, point: "30352"}]}
+          - {id: hx-dongyuan-9-f5, name: 五楼洗衣房, sources: [{provider: haile, point: "30353"}]}
+      - id: hx-dongyuan-10
+        name: 东园 10 舍
+        rooms:
+          - {id: hx-dongyuan-10-f1, name: 1 楼, sources: [{provider: haile, point: "20477", group: "1"}]}
+          - {id: hx-dongyuan-10-f2, name: 2 楼, sources: [{provider: haile, point: "20477", group: "2"}]}
+          - {id: hx-dongyuan-10-f3, name: 3 楼, sources: [{provider: haile, point: "20477", group: "3"}]}
+          - {id: hx-dongyuan-10-f4, name: 4 楼, sources: [{provider: haile, point: "20477", group: "4"}]}
+          - {id: hx-dongyuan-10-f5, name: 5 楼, sources: [{provider: haile, point: "20477", group: "5"}]}
+          - {id: hx-dongyuan-10-f6, name: 6 楼, sources: [{provider: haile, point: "20477", group: "6"}]}
+      - id: hx-dongyuan-11
+        name: 东园 11 舍
+        rooms: [{id: hx-dongyuan-11-main, name: 洗衣房, sources: [{provider: haile, point: "20476"}]}]
+      - id: hx-dongyuan-12
+        name: 东园 12 舍
+        rooms: [{id: hx-dongyuan-12-main, name: 洗衣房, sources: [{provider: haile, point: "20475"}]}]
+      - id: hx-dongyuan-13
+        name: 东园 13 舍
+        rooms:
+          - {id: hx-dongyuan-13-f1, name: 1 楼, sources: [{provider: haile, point: "20474", group: "1"}]}
+          - {id: hx-dongyuan-13-f4, name: 4 楼, sources: [{provider: haile, point: "20474", group: "4"}]}
+      - id: hx-xiyuan-3
+        name: 西园 3 舍
+        rooms:
+          - {id: hx-xiyuan-3-main, name: 洗衣房, sources: [{provider: haile, point: "20480"}]}
+          - {id: hx-xiyuan-3-women, name: 女生专用洗衣房, sources: [{provider: haile, point: "37917"}]}
+      - id: hx-intl-a
+        name: 留学生公寓 A 区
+        rooms: [{id: hx-intl-a-main, name: 洗衣房, sources: [{provider: haile, point: "20467"}]}]
+      - id: hx-intl-c
+        name: 留学生公寓 C 区
+        rooms: [{id: hx-intl-c-main, name: 洗衣房, sources: [{provider: haile, point: "20466"}]}]

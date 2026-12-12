@@ -1,0 +1,40 @@
+# Offline fixtures for development and tests. Do not mix these with real locations.
+id: scu
+name: 四川大学
+campuses:
+  - id: jiangan
+    name: 江安校区
+    buildings:
+      - id: ja-1
+        name: 竹园 1 栋
+        rooms:
+          - id: ja-1-f1
+            name: 一楼洗衣房
+            sources: [{provider: mock, point: south, group: "1"}]
+          - id: ja-1-f3
+            name: 三楼洗衣房
+            sources: [{provider: mock, point: south, group: "3"}]
+      - id: ja-2
+        name: 竹园 2 栋
+        rooms:
+          - id: ja-2-f1
+            name: 一楼洗衣房
+            sources: [{provider: mock, point: north}]
+  - id: wangjiang
+    name: 望江校区
+    buildings:
+      - id: wj-1
+        name: 东园 1 栋
+        rooms:
+          - id: wj-1-f2
+            name: 二楼洗衣房
+            sources: [{provider: mock, point: east}]
+  - id: huaxi
+    name: 华西校区
+    buildings:
+      - id: hx-1
+        name: 西园 1 栋
+        rooms:
+          - id: hx-1-f1
+            name: 一楼洗衣房
+            sources: [{provider: mock, point: west}]
