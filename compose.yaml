@@ -1,6 +1,9 @@
 services:
   laundry:
-    build: .
+    build:
+      context: .
+      args:
+        GOPROXY: "${LAUNDRY_GOPROXY:-https://proxy.golang.org,direct}"
     restart: unless-stopped
     stop_grace_period: 20s
     command: ["-sample-interval", "${LAUNDRY_SAMPLE_INTERVAL:-10m}"]

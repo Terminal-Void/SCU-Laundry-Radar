@@ -11,6 +11,7 @@ RUN pnpm run build
 FROM docker.io/library/golang:1.26-alpine AS server
 WORKDIR /src
 COPY go.mod go.sum ./
+ARG GOPROXY
 RUN go mod download
 COPY cmd ./cmd
 COPY internal ./internal

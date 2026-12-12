@@ -44,7 +44,21 @@ podman run -d --name laundry --restart=unless-stopped \
 | `LAUNDRY_SAMPLE_INTERVAL` | `10m`               | 每栋采样周期，允许 `5m` 至 `1h`，`0` 仅关闭定时采样，页面访问仍会按需刷新                              |
 | `LAUNDRY_SCHOOLS`         | `./configs/schools` | 只读挂载的学校目录，需允许容器用户 `10001:10001` 读取。更改 YAML 后执行 `docker compose restart laundry` |
 
-独立试运行（模拟点位，不访问海乐，使用不同的项目名和数据卷）：
+### Go 依赖下载超时
+
+如果基础镜像已拉取成功，但 `RUN go mod download` 在连接 `proxy.golang.org:443` 时超时，可以只为本次构建指定国内 Go 模块代理：
+
+```sh
+LAUNDRY_GOPROXY='https://goproxy.cn|https://mirrors.aliyun.com/goproxy/' docker compose up -d --build
+```
+
+长期使用可在项目根目录 `.env` 中设置 `LAUNDRY_GOPROXY=https://goproxy.cn|https://mirrors.aliyun.com/goproxy/`。默认值为 `https://proxy.golang.org,direct`。按 [Go 模块代理规则](https://go.dev/ref/mod#environment-variables)，`|` 在超时等错误后也会尝试下一个代理，`,` 只在 HTTP 404 或 410 时回退。在命令行中用引号包住含 `|` 的值。
+
+直接使用 Docker 或 Podman 构建时，使用 `--build-arg GOPROXY=https://goproxy.cn`。该参数只影响 Go 构建阶段，不改变基础镜像、前端依赖来源或运行时网络，也不关闭依赖校验。
+
+### 独立试运行
+
+使用模拟点位和单独的数据卷，不访问海乐：
 
 ```sh
 LAUNDRY_SCHOOLS=./configs/demo LAUNDRY_PORT=18083 docker compose -p laundry-demo up -d --build
