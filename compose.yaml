@@ -6,7 +6,7 @@ services:
         GOPROXY: "${LAUNDRY_GOPROXY:-https://proxy.golang.org,direct}"
     restart: unless-stopped
     stop_grace_period: 20s
-    command: ["-sample-interval", "${LAUNDRY_SAMPLE_INTERVAL:-10m}"]
+    command: ["-sample-interval", "${LAUNDRY_SAMPLE_INTERVAL:-1m}"]
     ports:
       - "${LAUNDRY_BIND:-127.0.0.1}:${LAUNDRY_PORT:-8093}:8080"
     volumes:

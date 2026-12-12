@@ -19,7 +19,9 @@ func (Provider) Fetch(_ context.Context, point string) ([]domain.Observation, er
 		if minutes > 0 {
 			// Repeatable countdown, shared by all readers, independent of page reloads.
 			end := now.Truncate(20 * time.Minute).Add(time.Duration(minutes) * time.Minute)
-			if !end.After(now) {
+			// Keep the fixture's next cycle ahead of the refresh window. Real
+			// operators may instead leave an elapsed estimate pending confirmation.
+			if !end.After(now.Add(90 * time.Second)) {
 				end = end.Add(20 * time.Minute)
 			}
 			m.EstimatedEnd = &end

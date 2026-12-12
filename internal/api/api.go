@@ -11,6 +11,7 @@ import (
 
 	"laundry/internal/collector"
 	"laundry/internal/config"
+	"laundry/internal/forecast"
 	"laundry/internal/history"
 	"laundry/internal/store"
 )
@@ -62,6 +63,7 @@ func New(db *store.Store, schools []config.School, c *collector.Collector, webDi
 		}
 		respond(w, 200, map[string]any{"rooms": rooms, "serverTime": now.Unix(), "maxAge": int(collector.MaxAge.Seconds())})
 	})
+	var predictions forecast.Engine
 	mux.HandleFunc("GET /api/v1/schools/{school}/buildings/{building}/history", func(w http.ResponseWriter, r *http.Request) {
 		query := r.URL.Query()
 		kind := query.Get("kind")
@@ -73,7 +75,8 @@ func New(db *store.Store, schools []config.School, c *collector.Collector, webDi
 			return
 		}
 		now := time.Now()
-		samples, err := db.History(r.Context(), r.PathValue("school"), r.PathValue("building"), kind, now.Add(-history.Window), query["room"]...)
+		school, building := r.PathValue("school"), r.PathValue("building")
+		samples, err := db.History(r.Context(), school, building, kind, now.Add(-history.Window), query["room"]...)
 		if errors.Is(err, store.ErrInvalidScope) {
 			respond(w, 400, map[string]string{"error": "invalid_scope"})
 			return
@@ -87,7 +90,21 @@ func New(db *store.Store, schools []config.School, c *collector.Collector, webDi
 			respond(w, 503, map[string]string{"error": "unavailable"})
 			return
 		}
-		respond(w, 200, history.Aggregate(samples, now))
+		result := struct {
+			history.Report
+			Prediction *forecast.Outlook `json:"prediction,omitempty"`
+		}{Report: history.Aggregate(samples, now)}
+		if result.Samples > 0 {
+			now = time.Now()
+			// Read the local snapshot only. A missing or stale live state must
+			// not prevent access to historical charts.
+			rooms, err := db.Rooms(r.Context(), school, building, now, collector.MaxAge)
+			if err == nil {
+				live := history.Selected(rooms, query["room"], kind, now)
+				result.Prediction = predictions.Predict(school, building, kind, query["room"], samples, now, live)
+			}
+		}
+		respond(w, 200, result)
 	})
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { respond(w, 200, map[string]string{"status": "ok"}) })
 	mux.HandleFunc("GET /api/", http.NotFound)

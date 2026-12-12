@@ -79,7 +79,7 @@ func TestHistoryMigrationAndRestart(t *testing.T) {
 		"all": {Idle: 4, Total: 12}, "washer": {Idle: 2, Total: 7}, "dryer": {Idle: 1, Total: 3}, "shoe_washer": {Idle: 1, Total: 2},
 	} {
 		rows, err := db.History(ctx, "scu", "ja-1", kind, now)
-		if err != nil || len(rows) != 1 || rows[0].Counts != counts || !rows[0].At.Equal(now) {
+		if err != nil || len(rows) != 1 || rows[0].Idle != counts.Idle || rows[0].Total != counts.Total || !rows[0].At.Equal(now) {
 			t.Fatalf("%s samples: %+v %v", kind, rows, err)
 		}
 	}
@@ -91,5 +91,62 @@ func TestHistoryMigrationAndRestart(t *testing.T) {
 	}
 	if rows, err := db.History(ctx, "scu", "ja-1", "all", now); err != nil || len(rows) != 0 {
 		t.Fatalf("not pruned: %+v %v", rows, err)
+	}
+}
+
+func TestEndingWindowsFreezeAtObservation(t *testing.T) {
+	ctx := t.Context()
+	schools, err := config.Load("../../configs/demo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	db, err := Open(":memory:", schools)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	at := time.Now().Truncate(time.Minute)
+	items, _ := mock.Provider{}.Fetch(ctx, "south")
+	src := domain.Source{School: "scu", Provider: "mock", Point: "south"}
+	end := func(minutes int) *time.Time { v := at.Add(time.Duration(minutes) * time.Minute); return &v }
+	items[1].EstimatedEnd = end(10)
+	items[3].EstimatedEnd = end(2) // reserved
+	items[4].EstimatedEnd = end(30)
+	items[6].EstimatedEnd = end(0) // elapsed
+	items[8].EstimatedEnd = nil
+	items[10].Reservation = domain.Unspecified
+	record := func(now time.Time) {
+		t.Helper()
+		if err := db.Replace(ctx, src, items, now); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.RecordCurrent(ctx, "scu", "ja-1", now, time.Minute, time.Minute); err != nil {
+			t.Fatal(err)
+		}
+	}
+	record(at)
+	items[1].EstimatedEnd = end(35)
+	items[4].EstimatedEnd = end(6)
+	record(at.Add(time.Minute))
+	for _, tc := range []struct {
+		minute     int
+		room, kind string
+		want       history.Endings
+	}{
+		{0, "ja-1-f1", "washer", history.Endings{Within10: 1, Within30: 2}},
+		{1, "ja-1-f1", "washer", history.Endings{Within10: 1, Within30: 1}},
+		{0, "ja-1-f1", "dryer", history.Endings{Unknown: 1}},
+		{0, "ja-1-f3", "washer", history.Endings{Unknown: 1}},
+		{0, "ja-1-f3", "dryer", history.Endings{Unknown: 1}},
+		{0, "", "all", history.Endings{Within10: 1, Within30: 2, Unknown: 3}},
+	} {
+		var rooms []string
+		if tc.room != "" {
+			rooms = append(rooms, tc.room)
+		}
+		rows, err := db.History(ctx, "scu", "ja-1", tc.kind, at, rooms...)
+		if err != nil || len(rows) != 2 || rows[tc.minute].Endings == nil || *rows[tc.minute].Endings != tc.want {
+			t.Fatalf("%+v: got %+v, %v", tc, rows, err)
+		}
 	}
 }

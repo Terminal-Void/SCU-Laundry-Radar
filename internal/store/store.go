@@ -23,6 +23,9 @@ var historySQL string
 //go:embed migrations/003_areas.sql
 var areasSQL string
 
+//go:embed migrations/004_endings.sql
+var endingsSQL string
+
 type Store struct{ db *sql.DB }
 
 func Open(path string, schools []config.School) (*Store, error) {
@@ -55,7 +58,7 @@ func (s *Store) init(schools []config.School) error {
 	if err := tx.QueryRow(`PRAGMA user_version`).Scan(&version); err != nil {
 		return err
 	}
-	migrations := []string{initialSQL, historySQL, areasSQL}
+	migrations := []string{initialSQL, historySQL, areasSQL, endingsSQL}
 	if version < 0 || version > len(migrations) {
 		return fmt.Errorf("unsupported schema version %d", version)
 	}

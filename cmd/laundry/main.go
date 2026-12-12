@@ -33,11 +33,11 @@ func run() error {
 	path := flag.String("db", "data/radar.db", "SQLite file")
 	dir := flag.String("schools", "configs/schools", "school YAML directory")
 	web := flag.String("web", "web/dist", "built frontend directory (empty for API only)")
-	interval := flag.Duration("sample-interval", 10*time.Minute, "background sampling per building (5m to 1h; 0 disables)")
+	interval := flag.Duration("sample-interval", collector.MinInterval, "background sampling per building (1m to 1h; 0 disables)")
 	demoHistory := flag.Bool("demo-history", false, "seed an offline mock history preview (memory only)")
 	flag.Parse()
-	if *interval != 0 && (*interval < 5*time.Minute || *interval > time.Hour) {
-		return errors.New("sample-interval must be 0 or between 5m and 1h")
+	if *interval != 0 && (*interval < collector.MinInterval || *interval > time.Hour) {
+		return errors.New("sample-interval must be 0 or between 1m and 1h")
 	}
 	schools, err := config.Load(*dir)
 	if err != nil {

@@ -13,7 +13,7 @@ const (
 	MinDays = 3
 )
 
-var beijing = time.FixedZone("CST", 8*3600)
+var Beijing = time.FixedZone("CST", 8*3600)
 
 func ValidKind(kind string) bool {
 	switch kind {
@@ -23,19 +23,18 @@ func ValidKind(kind string) bool {
 	return false
 }
 
-type Counts struct{ Idle, Total int }
-
 type Sample struct {
 	At time.Time
 	Counts
 }
 
 type Stats struct {
-	Samples   int      `json:"samples"`
-	Days      int      `json:"days"`
-	MeanIdle  *float64 `json:"meanIdle"`
-	IdleShare *float64 `json:"idleShare"`
-	Chance    *float64 `json:"chance"`
+	Samples          int      `json:"samples"`
+	AvailableSamples int      `json:"availableSamples"`
+	Days             int      `json:"days"`
+	MeanIdle         *float64 `json:"meanIdle"`
+	IdleShare        *float64 `json:"idleShare"`
+	Chance           *float64 `json:"chance"`
 }
 
 type Hour struct {
@@ -44,12 +43,15 @@ type Hour struct {
 }
 
 type Report struct {
-	Recent  [24]Hour     `json:"recent"`
-	Week    [7][24]Stats `json:"week"`
-	Outlook [4]Hour      `json:"outlook"`
-	Samples int          `json:"samples"`
-	LastAt  int64        `json:"lastAt"`
-	MinDays int          `json:"minDays"`
+	Recent         [24]Hour     `json:"recent"`
+	Week           [7][24]Stats `json:"week"`
+	Outlook        [4]Hour      `json:"outlook"`
+	WeekdayOutlook [4]Hour      `json:"weekdayOutlook"`
+	Forecasts      []Forecast   `json:"forecasts,omitempty"`
+	Samples        int          `json:"samples"`
+	LastAt         int64        `json:"lastAt"`
+	MinDays        int          `json:"minDays"`
+	FollowUps      []FollowUp   `json:"followUps,omitempty"`
 }
 
 type bucket struct {
@@ -72,7 +74,7 @@ func (b *bucket) add(s Sample, day int64) {
 }
 
 func (b bucket) stats() Stats {
-	result := Stats{Samples: b.n, Days: len(b.dates)}
+	result := Stats{Samples: b.n, AvailableSamples: b.available, Days: len(b.dates)}
 	if b.n > 0 {
 		mean, share := float64(b.idle)/float64(b.n), b.share/float64(b.n)
 		result.MeanIdle, result.IdleShare = &mean, &share
@@ -85,18 +87,25 @@ func (b bucket) stats() Stats {
 }
 
 func Aggregate(samples []Sample, now time.Time) Report {
-	now = now.In(beijing)
+	now = now.In(Beijing)
 	current := now.Truncate(time.Hour)
 	start := current.Add(-23 * time.Hour)
 	today := current.Add(-time.Duration(current.Hour()) * time.Hour)
-	var recent, previous [24]bucket
+	var recent [24]bucket
+	var previous, sameWeekday [4]bucket
+	var targets [4]time.Time
+	for i := range targets {
+		targets[i] = current.Add(time.Duration(i) * time.Hour)
+	}
 	var week [7][24]bucket
+	minutes := make(map[int64]Counts, len(samples))
 	r := Report{MinDays: MinDays}
 	for _, s := range samples {
 		if s.Total <= 0 || s.Idle < 0 || s.Idle > s.Total || s.At.After(now) || s.At.Before(now.Add(-Window)) {
 			continue
 		}
-		at := s.At.In(beijing)
+		at := s.At.In(Beijing)
+		minutes[at.Unix()/60] = s.Counts
 		day := at.Add(8*time.Hour).Unix() / 86400
 		r.Samples++
 		r.LastAt = max(r.LastAt, at.Unix())
@@ -104,9 +113,13 @@ func Aggregate(samples []Sample, now time.Time) Report {
 		if !at.Before(start) {
 			recent[at.Sub(start)/time.Hour].add(s, day)
 		}
-		// Today's partial hour must not influence the historical comparison.
-		if at.Before(today) {
-			previous[at.Hour()].add(s, day)
+		// Each target hour has its own weekday when the selection spans midnight.
+		i := (at.Hour() - current.Hour() + 24) % 24
+		if at.Before(today) && i < len(targets) {
+			previous[i].add(s, day)
+			if at.Weekday() == targets[i].Weekday() {
+				sameWeekday[i].add(s, day)
+			}
 		}
 	}
 	for i, b := range recent {
@@ -117,9 +130,11 @@ func Aggregate(samples []Sample, now time.Time) Report {
 			r.Week[d][h] = week[d][h].stats()
 		}
 	}
-	for i := range r.Outlook {
-		at := current.Add(time.Duration(i) * time.Hour)
-		r.Outlook[i] = Hour{at.Unix(), previous[at.Hour()].stats()}
+	for i, at := range targets {
+		r.Outlook[i] = Hour{at.Unix(), previous[i].stats()}
+		r.WeekdayOutlook[i] = Hour{at.Unix(), sameWeekday[i].stats()}
 	}
+	r.FollowUps = followUps(minutes)
+	r.Forecasts = forecasts(minutes, current)
 	return r
 }

@@ -5,73 +5,13 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"laundry/internal/config"
 	"laundry/internal/domain"
-	"laundry/internal/provider/mock"
 	"laundry/internal/store"
 )
-
-type monitoredProvider struct{ calls chan string }
-
-func (p monitoredProvider) Fetch(ctx context.Context, point string) ([]domain.Observation, error) {
-	p.calls <- point
-	return mock.Provider{}.Fetch(ctx, point)
-}
-
-func TestSamplerWithoutReaders(t *testing.T) {
-	schools, err := config.Load("../../configs/demo")
-	if err != nil {
-		t.Fatal(err)
-	}
-	db, err := store.Open(":memory:", schools)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	p := monitoredProvider{make(chan string, 8)}
-	c, err := New(schools, map[string]Provider{"mock": p})
-	if err != nil {
-		t.Fatal(err)
-	}
-	c.RunSampler(t.Context(), db, 0)
-	if len(p.calls) != 0 {
-		t.Fatal("disabled sampler called provider")
-	}
-	ctx, cancel := context.WithCancel(t.Context())
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		c.RunSampler(ctx, db, 80*time.Millisecond)
-	}()
-	defer func() {
-		cancel()
-		select {
-		case <-done:
-		case <-time.After(2 * time.Second):
-			t.Error("sampler did not stop")
-		}
-	}()
-	deadline := time.After(3 * time.Second)
-	for _, want := range []string{"south", "north", "east", "west"} {
-		select {
-		case got := <-p.calls:
-			if got != want {
-				t.Fatalf("got point %s, want %s", got, want)
-			}
-		case <-deadline:
-			t.Fatal("no background refresh")
-		}
-	}
-	rows, err := db.History(ctx, "scu", "ja-1", "all", time.Now().Add(-time.Hour))
-	if err != nil || len(rows) == 0 || rows[0].Idle != 5 || rows[0].Total != 12 {
-		t.Fatalf("background sample: %+v, %v", rows, err)
-	}
-	if err := c.Refresh(ctx, db, "scu", "ja-1"); err != nil || len(p.calls) != 0 {
-		t.Fatalf("snapshot not shared: %v", err)
-	}
-}
 
 type countedProvider struct{ calls atomic.Int32 }
 
@@ -80,7 +20,8 @@ func (p *countedProvider) Fetch(_ context.Context, point string) ([]domain.Obser
 	return []domain.Observation{{ExternalID: "1", Name: "01", Group: "1", Kind: domain.Washer, Operation: domain.Idle, Reservation: domain.Unspecified}}, nil
 }
 
-func TestConcurrentReadersSharePoint(t *testing.T) {
+func testCollector(t *testing.T) (*Collector, *store.Store, *countedProvider) {
+	t.Helper()
 	school := config.School{ID: "test", Name: "test", Campuses: []config.Campus{{ID: "c", Name: "C", Buildings: []config.Building{{
 		ID: "b", Name: "B", Rooms: []config.Room{{ID: "r", Name: "R", Sources: []config.Binding{{Provider: "mock", Point: "1"}}}},
 	}}}}}
@@ -94,7 +35,12 @@ func TestConcurrentReadersSharePoint(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	t.Cleanup(func() { db.Close() })
+	return c, db, p
+}
+
+func TestConcurrentReadersSharePoint(t *testing.T) {
+	c, db, p := testCollector(t)
 	var wg sync.WaitGroup
 	for range 16 {
 		wg.Go(func() {
@@ -111,4 +57,22 @@ func TestConcurrentReadersSharePoint(t *testing.T) {
 	if p.calls.Load() != 1 {
 		t.Fatalf("upstream calls: %d", p.calls.Load())
 	}
+}
+
+func TestScheduledRefreshWaitsForMinuteBoundary(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		c, db, p := testCollector(t)
+		key := c.order[0]
+		start := time.Now()
+		if err := c.sample(t.Context(), db, key, time.Minute); err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(59 * time.Second)
+		if err := c.Refresh(t.Context(), db, key.school, key.building); err != nil || p.calls.Load() != 1 || time.Since(start) != 59*time.Second {
+			t.Fatalf("reader waited or bypassed cache: %v", err)
+		}
+		if err := c.sample(t.Context(), db, key, time.Minute); err != nil || p.calls.Load() != 2 || time.Since(start) != time.Minute {
+			t.Fatalf("missed scheduled refresh: %v", err)
+		}
+	})
 }

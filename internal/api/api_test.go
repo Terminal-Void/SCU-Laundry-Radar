@@ -12,6 +12,7 @@ import (
 	"laundry/internal/collector"
 	"laundry/internal/config"
 	"laundry/internal/domain"
+	"laundry/internal/forecast"
 	"laundry/internal/history"
 	"laundry/internal/provider/mock"
 	"laundry/internal/store"
@@ -79,7 +80,7 @@ func TestReadOnlyAPI(t *testing.T) {
 	check := func(stale bool) {
 		t.Helper()
 		var data struct {
-			Rooms []store.Room `json:"rooms"`
+			Rooms []domain.Room `json:"rooms"`
 		}
 		if err := json.Unmarshal([]byte(request("GET", path, 200)), &data); err != nil {
 			t.Fatal(err)
@@ -101,8 +102,16 @@ func TestReadOnlyAPI(t *testing.T) {
 		t.Fatalf("wrong dryer history: %v", err)
 	}
 	for query, idle := range map[string]float64{"?room=ja-1-f3": 2, "?room=ja-1-f1&room=ja-1-f3": 5, "?room=ja-1-f3&kind=dryer": 0} {
-		if err := json.Unmarshal([]byte(request("GET", stats+query, 200)), &report); err != nil || report.Samples != 1 || *report.Recent[23].MeanIdle != idle {
+		var result struct {
+			history.Report
+			Prediction *forecast.Outlook
+		}
+		if err := json.Unmarshal([]byte(request("GET", stats+query, 200)), &result); err != nil || result.Samples != 1 || *result.Recent[23].MeanIdle != idle {
 			t.Fatalf("wrong history for %s: %v", query, err)
+		}
+		p := result.Prediction
+		if p == nil || p.Idle != int(idle) || len(p.Rows) != 2 || p.Rows[0].MeanIdle != nil || p.Rows[1].MeanIdle != nil {
+			t.Fatalf("wrong cold start for %s: %+v", query, p)
 		}
 	}
 	if f.calls != 1 {
@@ -116,6 +125,9 @@ func TestReadOnlyAPI(t *testing.T) {
 	api = New(db, schools, c, "")
 	check(true)
 	check(true)
+	if body := request("GET", stats, 200); strings.Contains(body, `"prediction"`) || !strings.Contains(body, `"recent"`) {
+		t.Fatal("unavailable live data must suppress predictions but retain history")
+	}
 	if f.calls != 2 {
 		t.Fatalf("failure not cached: %d calls", f.calls)
 	}

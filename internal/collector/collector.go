@@ -17,8 +17,11 @@ type Provider interface {
 	Fetch(ctx context.Context, point string) ([]domain.Observation, error)
 }
 
-const Interval = time.Minute
-const MaxAge = 90 * time.Second
+const (
+	MinInterval  = time.Minute
+	MaxAge       = 90 * time.Second
+	fetchTimeout = 8 * time.Second
+)
 
 type buildingKey struct{ school, building string }
 
@@ -70,25 +73,41 @@ func New(schools []config.School, providers map[string]Provider) (*Collector, er
 }
 
 func (c *Collector) Refresh(ctx context.Context, db *store.Store, school, building string) error {
-	for _, job := range c.buildings[buildingKey{school, building}] {
-		if err := job.refresh(ctx, db); err != nil {
+	return c.refresh(ctx, db, buildingKey{school, building}, 0)
+}
+
+func (c *Collector) refresh(ctx context.Context, db *store.Store, key buildingKey, maxWait time.Duration) error {
+	for _, job := range c.buildings[key] {
+		if err := job.refresh(ctx, db, maxWait); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (j *pointJob) refresh(ctx context.Context, db *store.Store) error {
+func (j *pointJob) refresh(ctx context.Context, db *store.Store, maxWait time.Duration) error {
 	// Requests for rooms sharing this point wait for the same bounded fetch.
 	j.mu.Lock()
+	// A faster preceding point can bring this round slightly ahead of a
+	// minute. Wait out that jitter without blocking readers or retrying failures.
+	if wait := time.Until(j.next); j.delay == 0 && wait > 0 && wait <= maxWait {
+		j.mu.Unlock()
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(wait):
+		}
+		j.mu.Lock()
+	}
 	defer j.mu.Unlock()
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if time.Now().Before(j.next) {
+	started := time.Now()
+	if started.Before(j.next) {
 		return nil
 	}
-	request, cancel := context.WithTimeout(ctx, 8*time.Second)
+	request, cancel := context.WithTimeout(ctx, fetchTimeout)
 	defer cancel()
 	items, err := j.provider.Fetch(request, j.src.Point)
 	if err == nil {
@@ -96,14 +115,14 @@ func (j *pointJob) refresh(ctx context.Context, db *store.Store) error {
 	}
 	if err == nil {
 		j.delay = 0
-		j.next = time.Now().Add(Interval)
+		j.next = started.Add(MinInterval)
 		return nil
 	}
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
 	slog.Warn("collection failed", "source", j.src, "error", err)
-	j.delay = min(10*Interval, max(Interval, 2*j.delay))
+	j.delay = min(10*MinInterval, max(MinInterval, 2*j.delay))
 	if err := db.MarkFailed(ctx, j.src); err != nil {
 		return err
 	}

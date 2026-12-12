@@ -30,7 +30,7 @@ func TestAtomicReplacementAndExpiry(t *testing.T) {
 	if err := s.Replace(ctx, src, valid, now); err != nil {
 		t.Fatal(err)
 	}
-	read := func(at time.Time) Machine {
+	read := func(at time.Time) domain.Machine {
 		t.Helper()
 		rooms, err := s.Rooms(ctx, "scu", "ja-1", at, time.Minute)
 		if err != nil || len(rooms) != 2 || len(rooms[0].Machines) != 1 || len(rooms[1].Machines) != 1 {

@@ -29,6 +29,11 @@ export function state(m: Machine) {
   return m.operation
 }
 
+export function deviceLabel(machine: Machine, area: string) {
+  const name = machine.name.startsWith(`${area} `) ? machine.name.slice(area.length + 1) : machine.name
+  return name + kinds[machine.kind]
+}
+
 export function remaining(m: Machine, now: number) {
   if (!m.estimatedEnd || state(m) !== 'running') return ''
   const minutes = Math.ceil((m.estimatedEnd - now) / 60)

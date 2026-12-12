@@ -84,7 +84,7 @@ test('operator names distinguish identical numbers; unrelated outages stay out o
   await page.getByRole('checkbox', { name: '一楼洗衣房' }).check()
   await page.getByRole('button', { name: '确定' }).click()
   await expect(page.getByRole('alert')).toHaveCount(0)
-  const machines = page.getByRole('button', { name: /01 号洗衣机/ })
+  const machines = page.locator('.machine').filter({ hasText: '01 号洗衣机' })
   await expect(machines).toHaveCount(2)
   await expect(machines.first()).toContainText('运营商甲')
   await machines.filter({ hasText: '运营商乙' }).click()

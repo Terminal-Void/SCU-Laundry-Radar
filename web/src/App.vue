@@ -5,11 +5,13 @@ import {
   MapPin, RefreshCw, Star, WashingMachine, Wind, X,
 } from '@lucide/vue'
 import {
-  formattedTime, kinds, recall, remaining, remember, state, states, useLaundry,
+  deviceLabel, formattedTime, kinds, recall, remaining, remember, state, states, useLaundry,
   type Selection, type Location, type Machine,
 } from './laundry'
 import { useScope } from './scope'
+import { finishes } from './finishes'
 import ScopePicker from './ScopePicker.vue'
+import NextFinish from './NextFinish.vue'
 import Trends from './trends/Trends.vue'
 
 const { schools, locations, current, rooms: allRooms, now, error, loading, refresh, select } = useLaundry()
@@ -40,14 +42,21 @@ const savedRooms = computed(() => locations.value.flatMap(location => location.b
   .map(room => ({ location, room }))))
 const isIdle = (m: Machine) => state(m) === 'idle'
 const matchesKind = (m: Machine) => kind.value === 'all' || m.kind === kind.value
+const matchingMachines = computed(() => machines.value.filter(matchesKind))
+const idleCount = computed(() => matchingMachines.value.filter(isIdle).length)
+const endings = computed(() => finishes(matchingMachines.value, now.value))
+const live = computed(() => {
+  if (incomplete.value || !matchingMachines.value.length) return
+  const { pending, within10, within30 } = endings.value
+  return { idle: idleCount.value, total: matchingMachines.value.length, pending, within10, within30, now: now.value }
+})
 const summaries = computed(() => {
-  const all = machines.value.filter(matchesKind)
-  const idle = all.filter(isIdle).length
+  const all = matchingMachines.value
   const busy = all.filter(m => state(m) === 'running' || state(m) === 'reserved').length
   return [
-    { id: 'idle', label: '空闲', count: idle },
+    { id: 'idle', label: '空闲', count: idleCount.value },
     { id: 'running', label: '使用中', count: busy },
-    { id: 'fault', label: incomplete.value ? '其他' : '不可用', count: all.length - idle - busy },
+    { id: 'fault', label: incomplete.value ? '其他' : '不可用', count: all.length - idleCount.value - busy },
   ]
 })
 const visibleRooms = computed(() => rooms.value.map(room => {
@@ -61,10 +70,6 @@ function toggle(set: Set<string>, key: string) {
   if (!set.delete(key)) set.add(key)
 }
 function favoriteKey(id: string) { return `${current.value?.school.id}/${id}` }
-function deviceLabel(machine: Machine, area: string) {
-  const name = machine.name.startsWith(`${area} `) ? machine.name.slice(area.length + 1) : machine.name
-  return name + kinds[machine.kind]
-}
 function toggleFavorite(key: string) {
   toggle(favorites.value, key)
   remember('favorites', [...favorites.value].join(','))
@@ -154,8 +159,11 @@ function refreshView() {
       </div>
     </div>
     <p v-if="error || incomplete" class="warning" role="alert"><CircleAlert :size="17" />{{ error ? '连接失败，设备状态暂不可用' : '部分设备数据缺失或已过期，未计入空闲' }}</p>
+    <NextFinish :key="`${current?.school.id}/${current?.building.id}/${scope}/${kind}`"
+      :summary="endings" :rooms="rooms" :mixed="mixed" :now="now" @inspect="open('machine', $event)" />
     <Trends v-if="showTrends && current" ref="trends" :location="current" :kind="kind" :scope="scope"
-      :absent="!incomplete && machines.length > 0 && !machines.some(matchesKind)" />
+      :live="live"
+      :absent="!incomplete && machines.length > 0 && !matchingMachines.length" />
     <template v-else>
     <section v-for="room in visibleRooms" :id="`room-${room.id}`" :key="room.id" class="room">
       <div class="room-title">

@@ -69,10 +69,18 @@ func TestMixedOperatorsAndPartialCoverage(t *testing.T) {
 		{"dryer", []string{"b", "a"}, 1, 0, 1},
 		{"dryer", []string{"b"}, 0, 0, 0},
 	} {
+		live := history.Selected(rooms, tt.rooms, tt.kind, at)
+		if live.Idle != tt.idle || live.Total != tt.total {
+			t.Errorf("%+v: live counts %+v", tt, live)
+		}
 		samples, err := db.History(ctx, "s", "b", tt.kind, at, tt.rooms...)
 		if err != nil || len(samples) != tt.n || tt.n > 0 && (samples[0].Idle != tt.idle || samples[0].Total != tt.total) {
 			t.Errorf("%+v: got %+v %v", tt, samples, err)
 		}
+	}
+	rooms[0].Incomplete = true
+	if history.Selected(rooms, nil, "washer", at).Total != 0 || history.Selected(rooms, []string{"b"}, "washer", at).Total != 1 {
+		t.Fatal("incomplete rooms must suppress only affected scopes")
 	}
 }
 
@@ -97,7 +105,7 @@ func TestV2TotalsRemainBuildingOnly(t *testing.T) {
 	}
 	defer db.Close()
 	at := time.Unix(1200, 0)
-	counts := AreaCounts{"ja-1-f1": {domain.Washer: history.Counts{Idle: 1, Total: 2}}, "ja-1-f3": {domain.Washer: history.Counts{Idle: 1, Total: 1}}}
+	counts := history.AreaCounts{"ja-1-f1": {domain.Washer: {Idle: 1, Total: 2}}, "ja-1-f3": {domain.Washer: {Idle: 1, Total: 1}}}
 	if err := db.RecordCounts(t.Context(), "scu", "ja-1", at.Add(10*time.Minute), 10*time.Minute, counts); err != nil {
 		t.Fatal(err)
 	}
@@ -105,8 +113,21 @@ func TestV2TotalsRemainBuildingOnly(t *testing.T) {
 	if err != nil || len(whole) != 2 || whole[0].Total != 7 || whole[1].Total != 3 {
 		t.Fatalf("whole: %+v %v", whole, err)
 	}
+	var estimates int
+	if err := db.db.QueryRow(`SELECT count(ending_10m)+count(ending_30m)+count(ending_unknown) FROM history_samples`).Scan(&estimates); err != nil || estimates != 0 {
+		t.Fatalf("legacy and synthetic samples should have no estimates: %d %v", estimates, err)
+	}
 	area, err := db.History(t.Context(), "scu", "ja-1", "all", at, "ja-1-f1")
 	if err != nil || len(area) != 1 || area[0].Total != 2 {
 		t.Fatalf("area: %+v %v", area, err)
+	}
+	counts["ja-1-f1"][domain.Washer] = history.Counts{Idle: 1, Total: 2, Endings: &history.Endings{Within30: 1}}
+	at = at.Add(20 * time.Minute)
+	if err := db.RecordCounts(t.Context(), "scu", "ja-1", at, time.Minute, counts); err != nil {
+		t.Fatal(err)
+	}
+	whole, err = db.History(t.Context(), "scu", "ja-1", "all", at)
+	if err != nil || len(whole) != 1 || whole[0].Endings != nil {
+		t.Fatalf("partial ending coverage was treated as complete: %+v, %v", whole, err)
 	}
 }
