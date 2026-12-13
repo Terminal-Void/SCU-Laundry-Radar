@@ -9,12 +9,13 @@ type Forecast struct {
 	Total    int     `json:"total"`
 	Idle     int     `json:"idle"`
 	Ending   int     `json:"ending"`
+	Unknown  int     `json:"unknown"`
 	Weeks    int     `json:"weeks"`
 	MeanIdle float64 `json:"meanIdle"`
 }
 
 func forecasts(minutes map[int64]Counts, current time.Time) []Forecast {
-	type condition struct{ horizon, total, idle, ending int }
+	type condition struct{ horizon, total, idle, ending, unknown int }
 	type outcomes struct{ sum, n int }
 	var result []Forecast
 	index := make(map[condition]int)
@@ -25,7 +26,7 @@ func forecasts(minutes map[int64]Counts, current time.Time) []Forecast {
 		observed := make(map[condition]outcomes)
 		for minute := start; minute < start+60; minute++ {
 			before := minutes[minute]
-			if before.Endings == nil || before.Endings.Unknown != 0 {
+			if before.Endings == nil {
 				continue
 			}
 			for _, horizon := range horizons {
@@ -33,10 +34,16 @@ func forecasts(minutes map[int64]Counts, current time.Time) []Forecast {
 				if !ok || after.Total != before.Total {
 					continue
 				}
-				key := condition{horizon, before.Total, before.Idle, before.Endings.within(horizon)}
+				key := condition{
+					horizon: horizon, total: before.Total, idle: before.Idle,
+					ending: before.Endings.within(horizon), unknown: before.Endings.Unknown,
+				}
 				if _, exists := index[key]; !exists {
 					index[key] = len(result)
-					result = append(result, Forecast{Minutes: horizon, Total: key.total, Idle: key.idle, Ending: key.ending})
+					result = append(result, Forecast{
+						Minutes: horizon, Total: key.total, Idle: key.idle,
+						Ending: key.ending, Unknown: key.unknown,
+					})
 				}
 				batch := observed[key]
 				observed[key] = outcomes{batch.sum + after.Idle, batch.n + 1}

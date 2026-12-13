@@ -24,7 +24,7 @@ type modelKey struct {
 }
 
 func (e *Engine) Predict(school, building, kind string, rooms []string, samples []history.Sample, now time.Time, live history.Counts) *Outlook {
-	if live.Total <= 0 || live.Idle < 0 || !usable(live) {
+	if live.Endings == nil || !validCounts(live) {
 		return nil
 	}
 	ids := slices.Clone(rooms)

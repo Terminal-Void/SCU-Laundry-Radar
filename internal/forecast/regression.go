@@ -6,10 +6,6 @@ import (
 	"gonum.org/v1/gonum/mat"
 )
 
-// Fit the change in idle share relative to persistence. Shrinking the
-// coefficients towards zero therefore favours the observed state, not zero idle.
-type features [11]float64
-
 type regression struct {
 	gram     *mat.SymDense
 	rhs      *mat.VecDense
@@ -19,8 +15,10 @@ type regression struct {
 }
 
 func newRegression(halfLife int64) *regression {
-	n := len(features{})
-	return &regression{gram: mat.NewSymDense(n, nil), rhs: mat.NewVecDense(n, nil), input: mat.NewVecDense(n, nil), halfLife: halfLife}
+	return &regression{
+		gram: mat.NewSymDense(featureCount, nil), rhs: mat.NewVecDense(featureCount, nil),
+		input: mat.NewVecDense(featureCount, nil), halfLife: halfLife,
+	}
 }
 
 // Update X'X and X'y as labels mature. Both variants use the same solver;
@@ -32,12 +30,13 @@ func (r *regression) observe(minute int64, x features, delta float64) {
 		r.rhs.ScaleVec(weight, r.rhs)
 	}
 	r.last = minute
-	copy(r.input.RawVector().Data, x[:])
+	values := x.values()
+	copy(r.input.RawVector().Data, values[:])
 	r.gram.SymRankOne(r.gram, 1, r.input)
 	r.rhs.AddScaledVec(r.rhs, delta, r.input)
 }
 
-type coefficients features
+type coefficients [featureCount]float64
 
 func (r *regression) fit() (coefficients, bool) {
 	normal := mat.NewSymDense(r.gram.SymmetricDim(), nil)
@@ -55,8 +54,9 @@ func (r *regression) fit() (coefficients, bool) {
 
 func (beta coefficients) predict(x features, idle, total int) float64 {
 	var change float64
+	values := x.values()
 	for i, weight := range beta {
-		change += x[i] * weight
+		change += values[i] * weight
 	}
 	return min(float64(total), max(0, float64(idle)+change*float64(total)))
 }

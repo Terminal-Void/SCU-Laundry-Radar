@@ -90,8 +90,30 @@ func TestForecastUsesMatchingWeeksWithEqualWeight(t *testing.T) {
 	}
 	add(now.AddDate(0, 0, -21), before, 3, 0)
 	rows := Aggregate(samples, now).Forecasts
-	if len(rows) != 2 || rows[0] != (Forecast{10, 6, 1, 1, 3, 2}) || rows[1] != (Forecast{30, 6, 1, 3, 3, 3}) {
+	want := []Forecast{
+		{Minutes: 10, Total: 6, Idle: 1, Ending: 1, Weeks: 3, MeanIdle: 2},
+		{Minutes: 30, Total: 6, Idle: 1, Ending: 3, Weeks: 3, MeanIdle: 3},
+	}
+	if len(rows) != len(want) || rows[0] != want[0] || rows[1] != want[1] {
 		t.Fatalf("wrong weekly average: %+v", rows)
+	}
+}
+
+func TestForecastMatchesUnknownEndingsAsTheirOwnCondition(t *testing.T) {
+	now := time.Date(2026, 12, 13, 23, 40, 0, 0, Beijing)
+	var samples []Sample
+	for week := 1; week <= 3; week++ {
+		at := now.AddDate(0, 0, -7*week)
+		before := Counts{Idle: 1, Total: 3, Endings: &Endings{Unknown: 1}}
+		samples = append(samples,
+			Sample{At: at, Counts: before},
+			Sample{At: at.Add(10 * time.Minute), Counts: Counts{Idle: 2, Total: 3}},
+			Sample{At: at.Add(30 * time.Minute), Counts: Counts{Idle: 2, Total: 3}},
+		)
+	}
+	rows := Aggregate(samples, now).Forecasts
+	if len(rows) != 2 || rows[0].Unknown != 1 || rows[1].Unknown != 1 || rows[0].Weeks != 3 {
+		t.Fatalf("unknown-ending history was not matched: %+v", rows)
 	}
 }
 

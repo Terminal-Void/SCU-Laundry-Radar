@@ -12,7 +12,6 @@ const status = computed(() => {
   const { report, live } = props
   if (!report.samples) return '尚无历史采样'
   if (!live) return '实时设备数据不完整'
-  if (live.pending) return `${live.pending} 台设备的结束信息待确认`
   if (!report.prediction) return '暂无可用的预测数据'
   if (!matchesLive(report.prediction, live)) return '设备状态已变化，等待更新预测'
 })
@@ -25,9 +24,11 @@ const rows = computed(() => {
     share: (row.meanIdle ?? 0) / p.total,
     error: row.scores?.find(s => s.method === row.method)?.mae,
     matched: props.report.forecasts?.find(f => f.minutes === row.minutes && f.total === p.total
-      && f.idle === p.idle && f.ending === (row.minutes === 10 ? p.within10 : p.within30)),
+      && f.idle === p.idle && f.ending === (row.minutes === 10 ? p.within10 : p.within30)
+      && f.unknown === p.unknown),
   }))
 })
+const usesEndings = computed(() => rows.value.some(row => row.meanIdle !== undefined && row.method !== 'unchanged'))
 function errorText(mae: number, detailed = false) {
   const single = props.live?.total === 1
   const value = single ? mae * 100 : mae
@@ -47,6 +48,7 @@ function errorText(mae: number, detailed = false) {
         <button :aria-expanded="open" @click="open = !open">{{ demo ? '模拟回测' : '回测详情' }}<ChevronDown :size="16" /></button>
       </template>
     </div>
+    <small v-if="live?.pending && !status" class="quality">{{ live.pending }} 台设备结束时间待确认{{ usesEndings ? '，已纳入估计' : '' }}</small>
     <div v-if="rows.length && live" class="predictions">
       <div v-for="row in rows" :key="row.minutes" class="horizon">
         <div class="line">{{ row.minutes }} 分钟后 <small>{{ row.target }}</small></div>
@@ -89,6 +91,7 @@ function errorText(mae: number, detailed = false) {
 .heading button { margin-left: auto; min-height: 30px; gap: 4px; color: #23695f; }
 .heading button:hover { text-decoration: underline; }
 .heading button[aria-expanded=true] svg { transform: rotate(180deg); }
+.quality { display: block; margin-top: 7px; color: #915b12; }
 .predictions, .comparisons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; margin-top: 12px; }
 .horizon { display: grid; grid-template-columns: 1fr auto; gap: 7px 16px; align-items: center; }
 .horizon .line { gap: 6px; }

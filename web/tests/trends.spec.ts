@@ -174,7 +174,7 @@ test('demo loads both forecasts through the unmodified history endpoint', async 
 
 test('short-term estimates follow live counts and distinguish unverified results from missing pairs', async ({ page }) => {
   const now = Date.parse('2026-12-13T23:47:00+08:00') / 1000
-  let revised = false, uncertain = false
+  let revised = false, uncertain = false, accumulating = false, outdated = false
   await page.route('**/buildings/ja-1/rooms', async route => {
     const data = await (await route.fetch()).json()
     data.serverTime = now
@@ -190,10 +190,14 @@ test('short-term estimates follow live counts and distinguish unverified results
   await page.route('**/ja-1/history?kind=all', async route => {
     const data = await (await route.fetch()).json()
     data.outlook[0].at = now - 47 * 60
-    data.prediction = { at: now, total: 12, idle: 5, within10: revised ? 0 : 1, within30: 5, rows: [
-      { minutes: 10, ...(revised ? { training: 12 } : { training: 100, meanIdle: 4.75, method: 'ridge' }), days: 1, checks: 0 },
-      { minutes: 30, training: 90, days: 1, checks: 5, meanIdle: 6.25, method: 'ridge' },
-    ] }
+    data.prediction = {
+      at: now, total: 12, idle: 5, within10: revised ? 0 : 1,
+      within30: uncertain ? 4 : 5, unknown: uncertain && !outdated ? 1 : 0,
+      rows: [
+        { minutes: 10, ...(revised ? { training: 12 } : { training: 100, meanIdle: 4.75, method: 'ridge' }), days: 1, checks: 0 },
+        { minutes: 30, ...(accumulating ? { training: 8 } : { training: 90, meanIdle: 6.25, method: 'ridge' }), days: 1, checks: 5 },
+      ],
+    }
     await route.fulfill({ json: data })
   })
   await page.getByRole('button', { name: '刷新设备状态' }).click()
@@ -210,9 +214,19 @@ test('short-term estimates follow live counts and distinguish unverified results
   const refreshed = page.waitForResponse('**/ja-1/history?kind=all')
   await page.getByRole('button', { name: '刷新设备和趋势' }).click()
   await refreshed
-  await expect(page.locator('.forecast')).toContainText('1 台设备的结束信息待确认')
-  await expect(predictions).toHaveCount(0)
+  await expect(page.locator('.forecast')).toContainText('1 台设备结束时间待确认，已纳入估计')
+  await expect(predictions).toHaveText(['约 6.3 台'])
   await expect(page.locator('.live-capacity')).toContainText('5 / 12 台')
+  accumulating = true
+  await page.getByRole('button', { name: '刷新设备和趋势' }).click()
+  await expect(page.locator('.forecast')).toContainText('积累中 · 8 组配对')
+  await expect(page.locator('.quality')).toHaveText('1 台设备结束时间待确认')
+  accumulating = false
+  outdated = true
+  await page.getByRole('button', { name: '刷新设备和趋势' }).click()
+  await expect(page.locator('.forecast')).toContainText('等待更新预测')
+  await expect(predictions).toHaveCount(0)
+  await page.unrouteAll({ behavior: 'wait' })
 })
 
 test('a single dryer uses rates and percentage-point errors, and stale predictions disappear', async ({ page }) => {

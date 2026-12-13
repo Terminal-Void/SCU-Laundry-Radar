@@ -13,7 +13,7 @@ export interface LiveCounts {
   now: number; idle: number; total: number; pending: number; within10: number; within30: number
 }
 interface Forecast {
-  minutes: 10 | 30; total: number; idle: number; ending: number; weeks: number; meanIdle: number
+  minutes: 10 | 30; total: number; idle: number; ending: number; unknown: number; weeks: number; meanIdle: number
 }
 export type Method = 'unchanged' | 'ridge' | 'recent'
 export interface Estimate {
@@ -21,7 +21,7 @@ export interface Estimate {
   meanIdle?: number; method?: Method; scores?: { method: Method; mae: number }[]
 }
 interface Prediction {
-  at: number; total: number; idle: number; within10: number; within30: number; rows: Estimate[]
+  at: number; total: number; idle: number; within10: number; within30: number; unknown: number; rows: Estimate[]
 }
 export interface Report {
   recent: Hour[]
@@ -37,7 +37,7 @@ export interface Report {
 }
 
 export function matchesLive(p: Prediction | undefined, live: LiveCounts) {
-  return p && p.idle === live.idle && p.total === live.total && !live.pending
+  return p && p.idle === live.idle && p.total === live.total && p.unknown === live.pending
     && p.within10 === live.within10 && p.within30 === live.within30
     && Math.abs(live.now - p.at) < 90
 }

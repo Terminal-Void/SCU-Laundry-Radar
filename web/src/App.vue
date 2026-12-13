@@ -98,9 +98,9 @@ function switchPlace(type: keyof Location, event: Event) {
   const match = locations.value.find(l => l[type].id === id && (type === 'school' || l.school.id === current.value?.school.id))
   if (match) go(match)
 }
-function refreshView() {
+async function refreshView() {
+  await refresh()
   trends.value?.reload()
-  refresh()
 }
 </script>
 

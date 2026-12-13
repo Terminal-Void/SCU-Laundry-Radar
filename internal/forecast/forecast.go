@@ -21,6 +21,7 @@ type Outlook struct {
 	Total    int        `json:"total"`
 	Within10 int        `json:"within10"`
 	Within30 int        `json:"within30"`
+	Unknown  int        `json:"unknown"`
 	Rows     []Estimate `json:"rows"`
 }
 
@@ -56,7 +57,7 @@ func (s series) train(cutoff int64, live history.Counts) []model {
 func (s series) predict(models []model, now time.Time, live history.Counts) *Outlook {
 	current := s.point(now.Unix()/60, live)
 	out := &Outlook{At: now.Unix(), Total: live.Total, Idle: live.Idle,
-		Within10: live.Endings.Within10, Within30: live.Endings.Within30}
+		Within10: live.Endings.Within10, Within30: live.Endings.Within30, Unknown: live.Endings.Unknown}
 	for _, m := range models {
 		row := m.Estimate
 		if row.Method != "" {

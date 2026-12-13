@@ -25,8 +25,8 @@ const outlook = computed(() => byWeekday.value ? report.value?.weekdayOutlook : 
 // Countdown boundaries can change the input even between room refreshes.
 watch(() => {
   const live = props.live
-  if (!live || live.pending || !report.value?.prediction || matchesLive(report.value.prediction, live)) return
-  return [live.idle, live.total, live.within10, live.within30].join(':')
+  if (!live || !report.value?.prediction || matchesLive(report.value.prediction, live)) return
+  return [live.idle, live.total, live.pending, live.within10, live.within30].join(':')
 }, changed => {
   if (changed && !failed.value && !document.hidden) reload()
 })

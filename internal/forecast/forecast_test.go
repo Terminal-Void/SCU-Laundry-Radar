@@ -38,7 +38,13 @@ func TestLearnFrozenEndingsAndScoreBothHorizons(t *testing.T) {
 	got := predict(samples, now, live)
 	for i, want := range []float64{4, 7} {
 		row := got.Rows[i]
-		if row.Training != 240 || row.Checks != 168 || row.Days < 7 || len(row.Scores) != 3 || row.Method == "unchanged" {
+		wantTraining := 240
+		wantChecks := 168
+		if row.Minutes == 30 {
+			wantTraining = 479
+			wantChecks = 232
+		}
+		if row.Training != wantTraining || row.Checks != wantChecks || row.Days < 7 || len(row.Scores) != 3 || row.Method == "unchanged" {
 			t.Fatalf("incomplete replay: %+v", row)
 		}
 		if row.MeanIdle == nil || math.Abs(*row.MeanIdle-want) > .6 || row.Scores[1].MAE >= row.Scores[0].MAE {
@@ -61,7 +67,8 @@ func TestBacktestUsesMatureOutcomesAndSamePressure(t *testing.T) {
 	// can be known at either boundary. Only the subsequent date can score.
 	var samples []history.Sample
 	for i := range minTraining - 1 {
-		at := now.Add(-time.Duration(200+i) * time.Hour)
+		// Leave a gap after each outcome so it cannot pair with the next origin.
+		at := now.Add(-time.Duration(200+2*i) * time.Hour)
 		samples = append(samples, start(at, 2, 1, 0), sample(at.Add(30*time.Minute), 3))
 	}
 	for i := range 20 {
@@ -69,7 +76,7 @@ func TestBacktestUsesMatureOutcomesAndSamePressure(t *testing.T) {
 		samples = append(samples, start(at, 2, 1, 0), sample(at.Add(30*time.Minute), 4))
 	}
 	for i := range 2 {
-		at := now.Add(-time.Duration(24+i) * time.Hour)
+		at := now.Add(-time.Duration(24+2*i) * time.Hour)
 		samples = append(samples, start(at, 2+i*3, 1, 0), sample(at.Add(30*time.Minute), 4))
 	}
 	row := predict(samples, now, start(now, 2, 1, 0).Counts).Rows[1]
@@ -91,7 +98,7 @@ func TestPersistenceWinsAndChecksRequireDates(t *testing.T) {
 			samples = append(samples, start(at, 5, 2, 0), sample(at.Add(10*time.Minute), 5))
 		}
 		row := predict(samples, now, live).Rows[0]
-		if d == 0 && (row.Checks != 40 || row.Scores != nil) {
+		if d == 0 && (row.Checks < minChecks || row.Days >= minDays || row.Scores != nil) {
 			t.Fatalf("dense readings cannot replace distinct dates: %+v", row)
 		}
 		if d == 2 && (row.Method != "unchanged" || *row.MeanIdle != 5 || row.Scores[0].MAE != 0) {
@@ -102,10 +109,20 @@ func TestPersistenceWinsAndChecksRequireDates(t *testing.T) {
 
 func TestMissingUnknownAndChangedCapacity(t *testing.T) {
 	live := start(now, 1, 1, 0).Counts
-	for _, invalid := range []history.Counts{{}, {Total: 10}, {Total: 10, Endings: &history.Endings{Unknown: 1}}} {
+	for _, invalid := range []history.Counts{
+		{}, {Total: 10},
+		{Total: 10, Endings: &history.Endings{Within10: 2, Within30: 1}},
+		{Total: 10, Endings: &history.Endings{Unknown: -1}},
+		{Total: 10, Idle: 7, Endings: &history.Endings{Within30: 2, Unknown: 2}},
+	} {
 		if predict(nil, now, invalid) != nil {
 			t.Fatal("unusable live state produced an estimate")
 		}
+	}
+	uncertain := start(now, 1, 1, 0).Counts
+	uncertain.Endings.Unknown = 1
+	if got := predict(nil, now, uncertain); got == nil || got.Unknown != 1 {
+		t.Fatalf("valid live counts with an unknown ending were rejected: %+v", got)
 	}
 	var samples []history.Sample
 	for i := range 7 {
@@ -128,13 +145,69 @@ func TestMissingUnknownAndChangedCapacity(t *testing.T) {
 		samples = append(samples, before, after)
 	}
 	rows := predict(samples, now, live).Rows
-	if rows[0].Training != 1 || rows[1].Training != 0 || rows[0].MeanIdle != nil || rows[1].MeanIdle != nil {
+	if rows[0].Training != 3 || rows[1].Training != 0 || rows[0].MeanIdle != nil || rows[1].MeanIdle != nil {
 		t.Fatalf("invalid pairs included: %+v", rows)
 	}
 }
 
+func TestUnknownAndLegacyEndingMetadataRemainUsable(t *testing.T) {
+	var samples []history.Sample
+	for i := range 100 {
+		at := now.Add(-time.Duration(i+1) * time.Hour)
+		before := start(at, 2, 1, 1)
+		switch i % 3 {
+		case 0:
+			before.Endings.Unknown = 1
+		case 1:
+			before.Endings = nil
+		}
+		samples = append(samples, before, sample(at.Add(10*time.Minute), 3))
+	}
+
+	series := inputs(samples, now, 10, history.Window)
+	origins := series.origins()
+	var unknown, legacy int
+	for _, p := range origins {
+		if p.x.unknownEnding > 0 {
+			unknown++
+		}
+		if p.x.endingCoverage == 0 {
+			legacy++
+		}
+	}
+	if len(origins) != 200 || unknown != 34 || legacy != 133 {
+		t.Fatalf("ending uncertainty was not represented independently: origins=%d unknown=%d legacy=%d", len(origins), unknown, legacy)
+	}
+
+	live := start(now, 2, 1, 1).Counts
+	live.Endings.Unknown = 1
+	got := predict(samples, now, live)
+	if got == nil || got.Rows[0].Training != 100 || got.Rows[0].MeanIdle == nil || got.Unknown != 1 {
+		t.Fatalf("unknown and legacy samples did not support a prediction: %+v", got)
+	}
+}
+
+func TestUnknownShareChangesPredictionWithCachedFit(t *testing.T) {
+	var samples []history.Sample
+	for i := range 120 {
+		at := now.Add(-time.Duration(i+1) * time.Hour)
+		before := start(at, 2, 0, 0)
+		before.Endings.Unknown = i % 2 * 8
+		// In this fixture half of the unknown machines become idle.
+		samples = append(samples, before, sample(at.Add(10*time.Minute), 2+before.Endings.Unknown/2))
+	}
+	var engine Engine
+	live := start(now, 2, 0, 0).Counts
+	known := engine.Predict("s", "b", "washer", nil, samples, now, live).Rows[0]
+	live.Endings.Unknown = 8
+	unknown := engine.Predict("s", "b", "washer", nil, nil, now, live).Rows[0]
+	if known.MeanIdle == nil || unknown.MeanIdle == nil || math.Abs(*known.MeanIdle-2) > .5 || math.Abs(*unknown.MeanIdle-6) > .5 {
+		t.Fatalf("unknown share was not learned: known=%+v unknown=%+v", known, unknown)
+	}
+}
+
 func TestRecencyAndCapacityBounds(t *testing.T) {
-	x := features{1}
+	x := features{bias: 1}
 	uniform, recent := newRegression(0), newRegression(day)
 	for _, r := range []*regression{uniform, recent} {
 		r.observe(1, x, 1)
